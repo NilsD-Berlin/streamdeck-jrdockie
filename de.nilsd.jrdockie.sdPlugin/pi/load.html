@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Load Dockset</title>
+<style>
+  body{background:#2d2d2d;color:#d8d8d8;font:9pt/1.5 "Segoe UI",sans-serif;margin:0;padding:8px 12px}
+  .item{display:flex;align-items:center;margin-bottom:8px;min-height:22px}
+  .item>label{flex:0 0 94px;text-align:right;padding-right:8px;color:#9a9a9a}
+  .item>.ctl{flex:1 1 auto;display:flex;align-items:center;gap:6px;min-width:0}
+  input[type=text],input[type=password],input[type=number],select{
+    flex:1 1 auto;min-width:0;background:#3d3d3d;border:1px solid #3d3d3d;border-radius:3px;
+    color:#d8d8d8;font:inherit;padding:4px 6px;outline:none}
+  input:focus,select:focus{border-color:#77f}
+  input[type=checkbox]{margin:0 4px 0 0}
+  button{background:#3d3d3d;border:none;border-radius:3px;color:#d8d8d8;font:inherit;
+         padding:5px 10px;cursor:pointer;white-space:nowrap}
+  button:hover{background:#4d4d4d}
+  hr{border:none;border-top:1px solid #3d3d3d;margin:12px 0}
+  .hint{color:#7a7a7a;font-size:8pt;margin:-4px 0 10px 102px}
+  .status{margin-left:102px;font-size:8pt;min-height:14px}
+  .on{color:#4ec94e} .off{color:#e05a5a} .warn{color:#e0a83a}
+  details>summary{cursor:pointer;color:#9a9a9a;margin-bottom:8px;outline:none}
+  a{color:#8ab4f8;cursor:pointer;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .banner{background:#3a2d20;border:1px solid #5a4326;border-radius:3px;color:#e0c08a;
+          padding:6px 8px;font-size:8pt;margin-bottom:10px;display:none}
+</style>
+</head>
+<body>
+
+<div class="banner" id="banner"></div>
+
+<div class="item" id="row_pick">
+  <label for="dockset" id="l_dockset">Dockset</label>
+  <div class="ctl">
+    <select id="dockset"></select>
+    <button id="reload" title="Reload">&#8635;</button>
+  </div>
+</div>
+
+<div class="item" id="row_manual" style="display:none">
+  <label for="docksetText" id="l_dockset2">Dockset</label>
+  <div class="ctl"><input type="text" id="docksetText" autocomplete="off"></div>
+</div>
+<div class="hint" id="l_hint"></div>
+
+<div class="item">
+  <label for="showTitle" id="l_label">Key title</label>
+  <div class="ctl">
+    <input type="checkbox" id="showTitle" checked>
+    <span id="l_labeltxt">Write the dockset name on the key</span>
+  </div>
+</div>
+
+<hr>
+
+<details id="conn">
+  <summary id="l_conn">OBS connection</summary>
+  <div class="item">
+    <label for="host" id="l_host">Address</label>
+    <div class="ctl"><input type="text" id="host" placeholder="127.0.0.1"></div>
+  </div>
+  <div class="item">
+    <label for="port" id="l_port">Port</label>
+    <div class="ctl"><input type="number" id="port" placeholder="4455"></div>
+  </div>
+  <div class="item">
+    <label for="password" id="l_pw">Password</label>
+    <div class="ctl"><input type="password" id="password" placeholder="(none)"></div>
+  </div>
+  <div class="item">
+    <label for="folder" id="l_folder">Dockset folder</label>
+    <div class="ctl"><input type="text" id="folder" placeholder="(auto)"></div>
+  </div>
+  <div class="hint" id="l_folderhint" style="margin-left:102px"></div>
+  <div class="item">
+    <label></label>
+    <div class="ctl"><button id="test">Check connection</button></div>
+  </div>
+  <div class="status" id="status">&nbsp;</div>
+</details>
+
+<hr>
+<div class="hint" style="margin-left:0" id="l_req"></div>
+
+<script>
+"use strict";
+
+const STR = {
+  en: {
+    dockset:"Dockset", label:"Key title",
+    labeltxt:"Write the dockset name on the key",
+    hint:"Picked from the .dockset files on disk. Saving a layout in OBS updates this list by itself.",
+    hintManual:"No dockset files found — type the name as saved in OBS, without <code>.dockset</code>.",
+    conn:"OBS connection", host:"Address", port:"Port", pw:"Password",
+    folder:"Dockset folder",
+    folderhint:"Leave empty to detect it automatically.",
+    test:"Check connection", checking:"checking…",
+    connected:"connected to OBS", notconn:"not connected – ",
+    nodockie:"connected, but jrDockie did not answer",
+    banner:"This key needs the <b>jrDockie</b> plugin inside OBS. Without it nothing will switch.",
+    bannerFolder:"No <b>.dockset</b> files found. Set the dockset folder under &bdquo;OBS connection&ldquo; or type the name by hand.",
+    req:"Requires OBS Studio 30+, obs-websocket 5 and the jrDockie OBS plugin. <a id='lnk'>Get jrDockie</a>"
+  },
+  de: {
+    dockset:"Dockset", label:"Beschriftung",
+    labeltxt:"Namen auf die Taste schreiben",
+    hint:"Kommt aus deinen .dockset-Dateien. Speicherst du in OBS ein Layout, aktualisiert sich die Liste von selbst.",
+    hintManual:"Keine .dockset-Dateien gefunden — Namen eintippen wie in OBS gespeichert, ohne <code>.dockset</code>.",
+    conn:"OBS-Verbindung", host:"Adresse", port:"Port", pw:"Passwort",
+    folder:"Dockset-Ordner",
+    folderhint:"Leer lassen für automatische Erkennung.",
+    test:"Verbindung prüfen", checking:"prüfe…",
+    connected:"verbunden mit OBS", notconn:"nicht verbunden – ",
+    nodockie:"verbunden, aber jrDockie antwortet nicht",
+    banner:"Diese Taste braucht das <b>jrDockie</b>-Plugin in OBS. Ohne das schaltet nichts um.",
+    bannerFolder:"Keine <b>.dockset</b>-Dateien gefunden. Ordner unter &bdquo;OBS-Verbindung&ldquo; setzen oder den Namen von Hand eintippen.",
+    req:"Benötigt OBS Studio 30+, obs-websocket 5 und das jrDockie-OBS-Plugin. <a id='lnk'>jrDockie herunterladen</a>"
+  }
+};
+const JRDOCKIE_URL = "https://obsproject.com/forum/resources/jrdockie-save-and-load-window-and-dock-layouts.1955/";
+let T = STR.en;
+
+let ws=null, uuid=null, actionUUID=null, settings={}, global={};
+const $=id=>document.getElementById(id);
+const send=o=>{ if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)); };
+const saveSettings=()=>send({event:"setSettings",context:uuid,payload:settings});
+const saveGlobal=()=>send({event:"setGlobalSettings",context:uuid,payload:global});
+
+function applyLang(){
+  $("l_dockset").textContent  = T.dockset;
+  $("l_dockset2").textContent = T.dockset;
+  $("l_label").textContent    = T.label;
+  $("l_labeltxt").textContent = T.labeltxt;
+  $("l_conn").textContent     = T.conn;
+  $("l_host").textContent     = T.host;
+  $("l_port").textContent     = T.port;
+  $("l_pw").textContent       = T.pw;
+  $("l_folder").textContent   = T.folder;
+  $("l_folderhint").textContent = T.folderhint;
+  $("test").textContent       = T.test;
+  $("l_req").innerHTML        = T.req;
+  const lnk=$("lnk"); if(lnk) lnk.onclick=()=>send({event:"openUrl",payload:{url:JRDOCKIE_URL}});
+}
+
+/* Fills the dropdown. Keeps a value that is no longer on disk, so an
+   existing key never silently loses its layout. */
+function fillList(names){
+  const cur = settings.dockset || "";
+  const list = names.slice();
+  if (cur && !list.includes(cur)) list.unshift(cur);
+
+  const sel = $("dockset");
+  sel.innerHTML = "";
+  if (!list.length) {
+    const o = document.createElement("option");
+    o.value = ""; o.textContent = "—"; sel.appendChild(o);
+  }
+  list.forEach(n => {
+    const o = document.createElement("option");
+    o.value = n; o.textContent = n;
+    if (n === cur) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  const manual = names.length === 0;
+  $("row_pick").style.display   = manual ? "none" : "flex";
+  $("row_manual").style.display = manual ? "flex" : "none";
+  $("l_hint").innerHTML         = manual ? T.hintManual : T.hint;
+  if (manual) $("docksetText").value = cur;
+}
+
+function connectElgatoStreamDeckSocket(inPort,inUUID,inRegisterEvent,inInfo,inActionInfo){
+  uuid=inUUID;
+  const info = typeof inInfo==="string" ? JSON.parse(inInfo) : inInfo;
+  T = STR[(info && info.application && info.application.language) || "en"] || STR.en;
+  applyLang();
+
+  const ai = typeof inActionInfo==="string" ? JSON.parse(inActionInfo) : inActionInfo;
+  actionUUID = ai.action;
+  settings = (ai.payload && ai.payload.settings) || {};
+
+  ws=new WebSocket("ws://127.0.0.1:"+inPort);
+  ws.onopen=()=>{
+    send({event:inRegisterEvent,uuid:inUUID});
+    send({event:"getGlobalSettings",context:inUUID});
+    $("showTitle").checked = settings.showTitle !== false;
+    fillList([]);
+    probe();
+  };
+  ws.onmessage=ev=>{
+    let m; try{ m=JSON.parse(ev.data);}catch(e){return;}
+
+    if(m.event==="didReceiveGlobalSettings"){
+      global = (m.payload && m.payload.settings) || {};
+      $("host").value     = global.host || "";
+      $("port").value     = global.port || "";
+      $("password").value = global.password || "";
+      $("folder").value   = global.folder || "";
+    }
+
+    if(m.event==="sendToPropertyInspector"){
+      const p=m.payload||{}, s=$("status");
+      fillList(Array.isArray(p.docksets) ? p.docksets : []);
+      if(p.folder && !global.folder) $("folder").placeholder = p.folder;
+
+      if(!p.connected){
+        s.textContent = T.notconn + (p.error||""); s.className="status off";
+        $("conn").open = true; $("banner").style.display="none";
+      } else if(p.dockie===false){
+        s.textContent = T.nodockie; s.className="status warn";
+        $("banner").innerHTML = T.banner; $("banner").style.display="block";
+      } else {
+        s.textContent = T.connected; s.className="status on";
+        if(!(p.docksets||[]).length){
+          $("banner").innerHTML = T.bannerFolder; $("banner").style.display="block";
+        } else $("banner").style.display="none";
+      }
+    }
+  };
+}
+
+function probe(){ send({event:"sendToPlugin",action:actionUUID,context:uuid,payload:{probe:true}}); }
+
+$("dockset").addEventListener("change", ()=>{
+  settings.dockset = $("dockset").value; saveSettings();
+});
+$("docksetText").addEventListener("input", ()=>{
+  settings.dockset = $("docksetText").value; saveSettings();
+});
+$("reload").addEventListener("click", probe);
+$("showTitle").addEventListener("change", ()=>{
+  settings.showTitle = $("showTitle").checked; saveSettings();
+});
+["host","port","password","folder"].forEach(k=>{
+  $(k).addEventListener("change", ()=>{
+    global[k] = k==="port" ? (parseInt($(k).value,10)||4455) : $(k).value;
+    saveGlobal(); setTimeout(probe,900);
+  });
+});
+$("test").addEventListener("click", ()=>{
+  $("status").textContent=T.checking; $("status").className="status";
+  setTimeout(probe,300);
+});
+</script>
+</body>
+</html>

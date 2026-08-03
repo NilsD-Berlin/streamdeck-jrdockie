@@ -1,0 +1,60 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "de.nilsd.jrdockie",
+  "Name": "Dock Layouts for OBS",
+  "Version": "1.1.0.0",
+  "Author": "nilsd",
+  "URL": "https://github.com/nilsd/streamdeck-jrdockie",
+  "Description": "Switch OBS dock layouts with a single key. Companion plugin for jrDockie by dcmouser: put one key on each saved dockset instead of cycling through layouts you do not want. Requires OBS Studio 30+, obs-websocket 5 and the jrDockie OBS plugin.",
+  "Category": "Dock Layouts",
+  "CategoryIcon": "imgs/plugin/category",
+  "Icon": "imgs/plugin/icon",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": {
+    "Version": "20"
+  },
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.4"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "Name": "Load Dockset",
+      "UUID": "de.nilsd.jrdockie.load",
+      "Icon": "imgs/load/action",
+      "Tooltip": "Load one specific jrDockie dockset in OBS",
+      "PropertyInspectorPath": "pi/load.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/load/key",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Cycle Docksets",
+      "UUID": "de.nilsd.jrdockie.cycle",
+      "Icon": "imgs/cycle/action",
+      "Tooltip": "Step to the next jrDockie dockset",
+      "PropertyInspectorPath": "pi/cycle.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/cycle/key",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    }
+  ]
+}

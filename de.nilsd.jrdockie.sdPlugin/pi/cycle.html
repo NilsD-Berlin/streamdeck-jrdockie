@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cycle Docksets</title>
+<style>
+  body{background:#2d2d2d;color:#d8d8d8;font:9pt/1.5 "Segoe UI",sans-serif;margin:0;padding:8px 12px}
+  .item{display:flex;align-items:center;margin-bottom:8px;min-height:22px}
+  .item>label{flex:0 0 94px;text-align:right;padding-right:8px;color:#9a9a9a}
+  .item>.ctl{flex:1 1 auto;display:flex;align-items:center;gap:6px;min-width:0}
+  input{flex:1 1 auto;min-width:0;background:#3d3d3d;border:1px solid #3d3d3d;border-radius:3px;
+        color:#d8d8d8;font:inherit;padding:4px 6px;outline:none}
+  input:focus{border-color:#77f}
+  button{background:#3d3d3d;border:none;border-radius:3px;color:#d8d8d8;font:inherit;
+         padding:5px 10px;cursor:pointer;white-space:nowrap}
+  button:hover{background:#4d4d4d}
+  hr{border:none;border-top:1px solid #3d3d3d;margin:12px 0}
+  .hint{color:#7a7a7a;font-size:8pt;margin:0 0 12px 0}
+  .status{margin-left:102px;font-size:8pt;min-height:14px}
+  .on{color:#4ec94e} .off{color:#e05a5a} .warn{color:#e0a83a}
+  a{color:#8ab4f8;cursor:pointer;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .banner{background:#3a2d20;border:1px solid #5a4326;border-radius:3px;color:#e0c08a;
+          padding:6px 8px;font-size:8pt;margin-bottom:10px;display:none}
+</style>
+</head>
+<body>
+
+<div class="banner" id="banner"></div>
+<div class="hint" id="l_intro"></div>
+
+<div class="item">
+  <label for="host" id="l_host">Address</label>
+  <div class="ctl"><input type="text" id="host" placeholder="127.0.0.1"></div>
+</div>
+<div class="item">
+  <label for="port" id="l_port">Port</label>
+  <div class="ctl"><input type="number" id="port" placeholder="4455"></div>
+</div>
+<div class="item">
+  <label for="password" id="l_pw">Password</label>
+  <div class="ctl"><input type="password" id="password" placeholder="(none)"></div>
+</div>
+<div class="item">
+  <label></label>
+  <div class="ctl"><button id="test">Check connection</button></div>
+</div>
+<div class="status" id="status">&nbsp;</div>
+
+<hr>
+<div class="hint" id="l_req"></div>
+
+<script>
+"use strict";
+const STR = {
+  en: {
+    intro:"Steps to the next dockset on every press. To jump straight to one specific layout, use the <b>Load Dockset</b> action instead.",
+    host:"Address", port:"Port", pw:"Password", test:"Check connection", checking:"checking…",
+    connected:"connected to OBS", notconn:"not connected – ",
+    nodockie:"connected, but jrDockie did not answer",
+    banner:"This key needs the <b>jrDockie</b> plugin inside OBS. Without it nothing will switch.",
+    req:"Requires OBS Studio 30+, obs-websocket 5 and the jrDockie OBS plugin. <a id='lnk'>Get jrDockie</a>"
+  },
+  de: {
+    intro:"Schaltet bei jedem Druck zum nächsten Dockset weiter. Für den direkten Sprung auf ein bestimmtes Layout nimm die Aktion <b>Dockset laden</b>.",
+    host:"Adresse", port:"Port", pw:"Passwort", test:"Verbindung prüfen", checking:"prüfe…",
+    connected:"verbunden mit OBS", notconn:"nicht verbunden – ",
+    nodockie:"verbunden, aber jrDockie antwortet nicht",
+    banner:"Diese Taste braucht das <b>jrDockie</b>-Plugin in OBS. Ohne das schaltet nichts um.",
+    req:"Benötigt OBS Studio 30+, obs-websocket 5 und das jrDockie-OBS-Plugin. <a id='lnk'>jrDockie herunterladen</a>"
+  }
+};
+const JRDOCKIE_URL = "https://obsproject.com/forum/resources/jrdockie-save-and-load-window-and-dock-layouts.1955/";
+let T = STR.en, ws=null, uuid=null, actionUUID=null, global={};
+const $=id=>document.getElementById(id);
+const send=o=>{ if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)); };
+
+function applyLang(){
+  $("l_intro").innerHTML=T.intro; $("l_host").textContent=T.host;
+  $("l_port").textContent=T.port; $("l_pw").textContent=T.pw;
+  $("test").textContent=T.test;   $("banner").innerHTML=T.banner;
+  $("l_req").innerHTML=T.req;
+  const lnk=$("lnk"); if(lnk) lnk.onclick=()=>send({event:"openUrl",payload:{url:JRDOCKIE_URL}});
+}
+
+function connectElgatoStreamDeckSocket(inPort,inUUID,inRegisterEvent,inInfo,inActionInfo){
+  uuid=inUUID;
+  const info = typeof inInfo==="string" ? JSON.parse(inInfo) : inInfo;
+  T = STR[(info && info.application && info.application.language) || "en"] || STR.en;
+  applyLang();
+  const ai = typeof inActionInfo==="string" ? JSON.parse(inActionInfo) : inActionInfo;
+  actionUUID = ai.action;
+
+  ws=new WebSocket("ws://127.0.0.1:"+inPort);
+  ws.onopen=()=>{
+    send({event:inRegisterEvent,uuid:inUUID});
+    send({event:"getGlobalSettings",context:inUUID});
+    probe();
+  };
+  ws.onmessage=ev=>{
+    let m; try{ m=JSON.parse(ev.data);}catch(e){return;}
+    if(m.event==="didReceiveGlobalSettings"){
+      global=(m.payload&&m.payload.settings)||{};
+      $("host").value=global.host||""; $("port").value=global.port||"";
+      $("password").value=global.password||"";
+    }
+    if(m.event==="sendToPropertyInspector"){
+      const p=m.payload||{}, s=$("status");
+      if(!p.connected){ s.textContent=T.notconn+(p.error||""); s.className="status off"; $("banner").style.display="none"; }
+      else if(p.dockie===false){ s.textContent=T.nodockie; s.className="status warn"; $("banner").style.display="block"; }
+      else { s.textContent=T.connected; s.className="status on"; $("banner").style.display="none"; }
+    }
+  };
+}
+function probe(){ send({event:"sendToPlugin",action:actionUUID,context:uuid,payload:{probe:true}}); }
+
+["host","port","password"].forEach(k=>{
+  $(k).addEventListener("change",()=>{
+    global[k] = k==="port" ? (parseInt($(k).value,10)||4455) : $(k).value;
+    send({event:"setGlobalSettings",context:uuid,payload:global});
+    setTimeout(probe,900);
+  });
+});
+$("test").addEventListener("click",()=>{
+  $("status").textContent=T.checking; $("status").className="status"; setTimeout(probe,300);
+});
+</script>
+</body>
+</html>

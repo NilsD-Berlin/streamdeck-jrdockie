@@ -1,0 +1,11 @@
+{
+  "Localization": {
+    "Dock Layouts for OBS": "Dock-Layouts für OBS",
+    "Dock Layouts": "Dock-Layouts",
+    "Load Dockset": "Dockset laden",
+    "Cycle Docksets": "Docksets durchschalten",
+    "Load one specific jrDockie dockset in OBS": "Lädt ein bestimmtes jrDockie-Dockset in OBS",
+    "Step to the next jrDockie dockset": "Schaltet zum nächsten jrDockie-Dockset weiter",
+    "Switch OBS dock layouts with a single key. Companion plugin for jrDockie by dcmouser: put one key on each saved dockset instead of cycling through layouts you do not want. Requires OBS Studio 30+, obs-websocket 5 and the jrDockie OBS plugin.": "Schaltet OBS-Dock-Layouts per Tastendruck um. Begleit-Plugin zu jrDockie von dcmouser: eine Taste pro gespeichertem Dockset, statt sich durch Layouts zu klicken, die du gerade nicht brauchst. Benötigt OBS Studio 30+, obs-websocket 5 und das jrDockie-OBS-Plugin."
+  }
+}
