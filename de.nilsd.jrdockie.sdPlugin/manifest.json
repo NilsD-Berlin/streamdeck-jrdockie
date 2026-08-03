@@ -4,7 +4,7 @@
   "Name": "Dock Layouts for OBS",
   "Version": "1.1.0.0",
   "Author": "nilsd",
-  "URL": "https://github.com/nilsd/streamdeck-jrdockie",
+  "URL": "https://github.com/NilsD-Berlin/streamdeck-jrdockie",
   "Description": "Switch OBS dock layouts with a single key. Companion plugin for jrDockie by dcmouser: put one key on each saved dockset instead of cycling through layouts you do not want. Requires OBS Studio 30+, obs-websocket 5 and the jrDockie OBS plugin.",
   "Category": "Dock Layouts",
   "CategoryIcon": "imgs/plugin/category",
